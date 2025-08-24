@@ -57,7 +57,7 @@ export default function ResumeAnalyzer({
 
     const uploadFileToApi = async (file: File) =>{
         const formData = new FormData();
-        formData.append("FILE", file);
+        formData.append("file", file);
 
         try {
             const response = await fetch("/api/parse-data",{
@@ -73,7 +73,7 @@ export default function ResumeAnalyzer({
             const parsedText = await response.text();
             setParsedText(parsedText);
             
-            router.push("/resume-dashboard");
+            router.push("/resume-analyzer/result");
         } catch(error) {
             toast.error("Upload Failed",{
                 description: (error as Error).message,

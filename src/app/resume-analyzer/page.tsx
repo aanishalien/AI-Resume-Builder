@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import ResumeAnalyzer from "./ResumeAnalyzer";
+import Result from "./result/page";
+
 
 export default function ResumeAnalyzerPage(){
     const handleFileUpload = (file: File) =>{
@@ -10,12 +13,21 @@ export default function ResumeAnalyzerPage(){
     const handleSetParsedText = (text: string) =>{
         console.log("Parsed text:", text)
     }
+    const [file, setFile] = useState<File | null>(null);
 
     return (
-        <ResumeAnalyzer
-            onFileUpload={handleFileUpload}
-            setParsedText={handleSetParsedText}
-            maxSize={5 * 1024 * 1024}
-        />
+        <>
+            {!file ? (
+                <ResumeAnalyzer
+                    onFileUpload={(uploadedFile) => setFile(uploadedFile)}
+                    setParsedText={() => {}}
+                    maxSize={5 * 1024 * 1024}
+                />
+            ):(
+                <Result file={file}/>
+            )}
+            
+        </>
+        
     )
 }

@@ -2,12 +2,22 @@
 
 import { useRef, useState } from "react"
 import Link from "next/link";
-import {Card,CardHeader,CardTitle,CardContent} from '@/components/ui/card'
+import {Card,CardHeader,CardTitle,CardContent,CardDescription} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Check,Plus, Trash } from "lucide-react";
 import {Separator} from "@/components/ui/separator"
+import dynamic from "next/dynamic";
+
+const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'),{
+    ssr: false
+})
+
+//Define the RichTextEditorHandle type
+type RichTextEditorHandle = {
+    getContent: () => string;
+}
 
 
 type Education = {
@@ -24,6 +34,15 @@ type Education = {
 const steps = ["Personal Details", "Educations", "Work Experience" , "Projects","Skills & Achievements", "Review & Generate"]
 export default function MentorGuide(){
     const [step, setStep ] = useState(0);
+    const editorRef = useRef<RichTextEditorHandle>(null); //Ref for RichTextEditor
+    const [editorContent, setEditorContent] = useState<string>('');
+
+    const handleGetContent = () =>{
+        if (editorRef.current){
+            const content = editorRef.current.getContent();
+            setEditorContent(content);
+        }
+    }
 
     const [formData, setFormData] = useState({
         fullName: "",
@@ -138,7 +157,7 @@ export default function MentorGuide(){
     const removeProject = (id: number) =>{
         setFormData({
             ...formData,
-            workexperience: formData.workexperience.filter((exp) => exp.id !== id)
+            projects: formData.projects.filter((exp) => exp.id !== id)
 
         })
     }
@@ -517,81 +536,117 @@ export default function MentorGuide(){
             </Card>
             
             <Card ref={resumeRef} className="border rounded-md p-4">
-                <CardHeader>
-                    <CardTitle>Live Resume Preview</CardTitle>
+                
+                <CardHeader className="text-center">
+                    <CardTitle className="text-2xl font-bold">{formData.fullName || "Your Name"}</CardTitle>
+                    <CardDescription className="text-gray-700 text-sm">
+                        {[formData.email, formData.phone, formData.link, formData.linkedIn, formData.portfolio].filter(Boolean).join(" • ") ||
+                            "email@gmail.com • +94 000 000 000 • Link • LinkedIn • Portfolio"}
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <article className="space-y-6">
-                        <header>
-                            <h2 className="text-2xl text-center font-bold ">{formData.fullName || "Your Name"}</h2>
-                                <p className="text-gray-600">
-                                    {[formData.email, formData.phone, formData.link, formData.linkedIn, formData.portfolio].filter(Boolean).join(" • ") ||
-                                    "email@gmail.com • +94 000 000 000 • Link • LinkedIn • Portfolio"} 
-                                </p>
-                        </header>
-                        <section>
-                            {formData.education.length > 0 ? (
-                                formData.education.map((edu) => (
+                    <article className="space-y-6 text-sm">
+                        
+                        {formData.education.length > 0 && (
+                            <section>
+                                <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Education</h3>
+                                {formData.education.map((edu, index) =>(
                                     <div key={edu.id} className="mb-3">
-                                        <section>
-                                            <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Education</h3>
-                                            <div className="mt-1">
-                                                <p className="font-medium">{edu.collegename || 'Collge'}</p>
-                                                <p className="text-gray-700">{edu.major || 'Major'}</p>
-                                                <p className="text-gray-500">{edu.startdate || 'Start Date'}</p>
-                                                <p className="text-gray-500">{edu.enddate || 'End Date'}</p>
-                                                <p className="text-gray-700">{edu.educationdescription || 'Education Description'}</p>
-                                                
-                                            </div>
-                                        </section>
+                                        <div className="flex flex-row justify-between">
+                                            <p className="font-semibold">{edu.collegename || "College Name"}</p>
+                                            <p className="text-gray-600">
+                                            {edu.startdate || "Start Date"} - {edu.enddate || "End Date"}
+                                            </p>
+                                            
+                                        </div>
+                                        
+                                        <p className="italic">{edu.major || "Major"}</p>
+                                        
+                                        <ul className="list-dics list-inside text-gray-700">
+                                            {edu.educationdescription?.split("\n").map((line, idx) =>(
+                                                <li key={idx}>{line}</li>
+                                            )) || <li>Education Description</li>}
+                                        </ul>
                                     </div>
-                                ))
-                            ):(
-                                <></>
-                            )}
-                        </section>
+                                ))}    
+                            </section>
+                            
+                        )}
+                            
                         
-                        <section>
-                            {formData.workexperience.length > 0 ? (
-                            formData.workexperience.map((exp) => (
+                        {formData.workexperience.length > 0 && (
+                            <section>
+                                <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Work Experience</h3>
+                                {formData.workexperience.map((exp, index) =>(
                                     <div key={exp.id} className="mb-3">
-                                        <section>
-                                            <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Work Experience</h3>
-                                            <div className="mt-1">
-                                                <p className="font-medium">{exp.jobtitle || 'Job Title'}</p>
-                                                <p className="text-gray-700">{exp.company || 'Major'}</p>
-                                                <p className="text-gray-500">{exp.duration || 'Duration'}</p>
-                                                <p className="text-gray-500">{exp.description || 'Description'}</p>
-                                                <p className="text-gray-500">{exp.link || 'Link'}</p>
-                                            </div>
-                                        </section>
+                                        <div className="flex flex-row justify-between">
+                                            <a 
+                                                href={exp.link || "#"}
+                                                target="_blank"
+                                                rel="noopener noreferrer" 
+                                                className="italic text-blue-600 underline"
+                                            >
+                                                {exp.company || "Company Name"}
+                                            </a>
+                                            
+                                            <p className="text-gray-600">
+                                                {exp.duration || "Duration"}
+                                            </p>
+                                        </div>
+                                        <p className="font-semibold">{exp.jobtitle || "Job Title"}</p>
+                                        
+                                        
+                                        <ul className="list-dics list-inside text-gray-700">
+                                            {exp.description?.split("\n").map((line, idx) =>(
+                                                <li key={idx}>{line}</li>
+                                            )) || <li>Education Description</li>}
+                                        </ul>
+                                        
                                     </div>
-                                ))
-                            ):(
-                                <></>
-                            )}
-                        </section>
+                                ))}    
+                            </section>
+                            
+                        )}
                         
-                        <section>
-                            {formData.projects.length > 0 ? (
-                            formData.projects.map((prj) => (
+                        {formData.projects.length > 0 && (
+                            <section>
+                                <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Projects</h3>
+                                {formData.projects.map((prj) =>(
                                     <div key={prj.id} className="mb-3">
-                                        <section>
-                                            <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Projects</h3>
-                                            <div className="mt-1">
-                                                <p className="font-medium">{prj.title || 'Job Title'}</p>
-                                                <p className="text-gray-700">{prj.description || 'Major'}</p>
-                                                <p className="text-gray-500">{prj.link || 'Duration'}</p>
-                                                <p className="text-gray-500">{prj.source_code || 'Description'}</p>
-                                                <p className="text-gray-500">{prj.skill || 'Link'}</p>
-                                            </div>
-                                        </section>
+                                        <div className="flex flex-row justify-between">
+                                            <p className="font-semibold">{prj.title || "Project Name"}</p>
+                                                <a 
+                                                    
+                                                    target="_blank"
+                                                    rel="noopener noreferrer" 
+                                                    className="italic text-blue-600 underline"
+                                                >
+                                                    {prj.link || "webiste"}
+                                                </a>
+
+                                                <a 
+                                                    
+                                                    target="_blank"
+                                                    rel="noopener noreferrer" 
+                                                    className="italic text-blue-600 underline"
+                                                >
+                                                    {prj.source_code || "source_code"}
+                                                </a>
+                                                
+                                            
+                                                
+                                            
+                                            <p className="text-gray-600">{prj.skill || "Skill"}</p>
+                                        </div>  
+                                        
+                                        <ul className="list-dics list-inside text-gray-700">
+                                            <li>{prj.description || "Project Description"}</li>
+                                        </ul>
                                     </div>
-                                ))
-                            ):(
-                                <></>
-                            )}
-                        </section>
+                                ))}    
+                            </section>
+                            
+                        )}
                         
                         <section>
                             <h3 className="font-semibold text-blue-600 uppercase tracking-wide text-sm">Skills</h3>
